@@ -43,7 +43,7 @@ function hjTourNome(b) { const x = resPasseio(b); return x ? tl(x.name) : (b.tou
 
 /* a mensagem de véspera (ou de qualquer dia), pronta para o WhatsApp do cliente */
 function hjLembrete(b) {
-  const x = Tours.get(b.tourId) || {};
+  const x = resPasseio(b) || {};
   const amanha = b.date === addDays(agHoje(), 1);
   const encontro = x.meeting ? noIdioma(x.meeting) : '';
   const falta = Bookings.due(b);
@@ -72,7 +72,7 @@ function hjItensDoDia(d, C) {
     const due = Bookings.due(b);
     out.push({ k: x.type === 'transfer' ? 'transfer' : 'passeio', hora: b.time || '', fim: b.time && x.id ? agSomaHora(b.time, agDuracaoMin(x)) : '',
       titulo: `${hjTourNome(b)} · ${hjPrim(b.name)}`, b,
-      sub: [`${b.pax} pessoa${+b.pax > 1 ? 's' : ''}`, x.meeting ? noIdioma(x.meeting) : '', due > 0 ? `recebe no dia ${eur(due)}` : 'pago', g ? 'guia: ' + g.nome : ''] });
+      sub: [`${b.pax} pessoa${+b.pax > 1 ? 's' : ''}`, trfLocal(b), due > 0 ? `recebe no dia ${eur(due)}` : 'pago', g ? 'guia: ' + g.nome : ''] });
   }
   for (const o of Tarefas.doDia(d)) {
     const m = agMarcaTarefa(o.x);

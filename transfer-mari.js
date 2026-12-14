@@ -12,6 +12,10 @@
    2. senão, a viagem: com dois ou mais transfers em dias diferentes, o do
       primeiro dia é chegada e o do último é saída;
    3. um transfer só (ou um do meio): não dá para saber, fica o nome do catálogo.
+
+   0.6.17 (14/12): na CHEGADA o kit dizia "Ponto de encontro: Saímos da sua
+   hospedagem" para quem ainda está desembarcando. Na chegada o encontro passa a
+   ser no desembarque; para a Mari e para a equipe, "Desembarque do aeroporto".
    ===================================================== */
 'use strict';
 
@@ -35,10 +39,23 @@ function trfTrecho(b) {
   return k === fim ? 'saida' : k === ini ? 'chegada' : '';
 }
 
-/* o passeio COMO ESTA RESERVA É: igual ao do catálogo, menos na saída e no "outro trecho" (cópia: o catálogo não muda) */
+const TRF_DESEMBARQUE = { pt: 'Espero você no desembarque, com o seu nome na plaquinha', en: 'I wait for you at arrivals, with your name on a sign' };
+const trfNoHotel = (x) => /hospedagem|hotel|accommodation/i.test([x.meeting && x.meeting.pt, x.meeting && x.meeting.en, x.meeting].filter(m => typeof m === 'string').join(' '));
+/* o ponto de encontro para a Mari e a equipe (sem "espero você") */
+function trfLocal(b) {
+  const x = b ? Tours.get(b.tourId) : null; if (!x || !x.meeting) return '';
+  return trfTrecho(b) === 'chegada' && trfNoHotel(x) ? 'Desembarque do aeroporto' : noIdioma(x.meeting);
+}
+/* o endereço que o mapa e a agenda do cliente entendem: a frase do desembarque não é um lugar */
+const trfLugar = (encontro) => /desembarque|arrivals/i.test(String(encontro || '')) ? 'Copenhagen Airport' : '';
+
+/* o passeio COMO ESTA RESERVA É: igual ao do catálogo, menos no transfer com sentido (cópia: o catálogo não muda) */
 function resPasseio(b) {
   const x = b ? Tours.get(b.tourId) : null; if (!x) return x;
-  const tr = trfTrecho(b); if (tr !== 'saida' && tr !== 'outro') return x;
+  const tr = trfTrecho(b);
+  /* se a Mari escrever outro ponto de encontro no cadastro do transfer, vale o dela */
+  if (tr === 'chegada' && trfNoHotel(x)) return Object.assign({}, x, { meeting: Object.assign({}, TRF_DESEMBARQUE) });
+  if (tr !== 'saida' && tr !== 'outro') return x;
   /* as paradas que falam da chegada ("Recepção no aeroporto", "Chegada tranquila") saem */
   const stops = (x.stops || []).filter(p => !/recep|chegada|desembarque|arrival|welcome/i.test([p.n && p.n.pt, p.n && p.n.en].filter(Boolean).join(' ')));
   return Object.assign({}, x, { stops }, tr === 'saida'
@@ -49,6 +66,12 @@ function resPasseio(b) {
 function resGrupo(x, bs) {
   const l = (bs || []).map(resPasseio).filter(Boolean);
   return l.length && l.every(y => y.name.pt === l[0].name.pt) ? l[0] : x;
+}
+
+/* o local do evento na agenda dela: o do desembarque só se TODOS daquela saída estiverem chegando */
+function trfLocalGrupo(x, bs) {
+  const l = [...new Set((bs || []).map(trfLocal))];
+  return l.length === 1 ? l[0] : (noIdioma(x.meeting) || '');
 }
 
 /* a escolha na ficha do cliente, embaixo do nome do serviço */
@@ -67,4 +90,4 @@ document.addEventListener('change', (e) => {
   const linha = s.closest('td') && s.closest('td').querySelector('b'); if (linha) linha.textContent = tl(resPasseio(b).name);
   toast('Pronto: o cliente vê "' + tl(resPasseio(b).name) + '"');
 });
-window.resPasseio = resPasseio; window.trfTrecho = trfTrecho;
+window.resPasseio = resPasseio; window.trfTrecho = trfTrecho; window.trfLocal = trfLocal; window.trfLugar = trfLugar;

@@ -106,7 +106,7 @@ const Equipe = {
     opts = opts || {};
     return this.escalaDe(pessoaId, opts.dias || 60).map(b => {
       const x = eqTour(b), F = typeof fichaDe === 'function' ? fichaDe(eqChaveCliente(b)) : null, cad = (F && F.cad) || {};
-      const s = { data: b.date, hora: b.time || '', passeio: eqTourNome(b), encontro: x ? noIdioma(x.meeting) : '', pessoas: +b.pax || 1, cliente: eqPrimeiro(b.name) };
+      const s = { data: b.date, hora: b.time || '', passeio: eqTourNome(b), encontro: trfLocal(b), pessoas: +b.pax || 1, cliente: eqPrimeiro(b.name) };
       if (cad.hotel) s.hotel = cad.hotel;
       const obs = [b.obs, cad.mobilidade ? 'Mobilidade: ' + cad.mobilidade : ''].filter(Boolean).join(' · ');
       if (obs) s.obs = obs;

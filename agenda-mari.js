@@ -140,7 +140,7 @@ function agEventoSaida(x, date, time, bs) {
   const pax = bs.reduce((s, b) => s + (+b.pax || 0), 0);
   const quem = bs.map(b => `${b.name} (${b.pax}p)${Bookings.due(b) > 0 ? ' · recebe no dia ' + eur(Bookings.due(b)) : ''}${b.whats ? ' · ' + b.whats : ''}`).join('\n');
   return { id: 'saida:' + x.id + ':' + date + ':' + time, titulo: `🧭 ${tl(resGrupo(x, bs).name)} · ${pax} pessoa${pax > 1 ? 's' : ''}`, data: date, hora: time,
-    horaFim: agSomaHora(time, agDuracaoMin(x)), local: noIdioma(x.meeting) || '', descricao: quem + '\n\nReserva do app Tour na Dinamarca.', lembrete: 60 };
+    horaFim: agSomaHora(time, agDuracaoMin(x)), local: trfLocalGrupo(x, bs), descricao: quem + '\n\nReserva do app Tour na Dinamarca.', lembrete: 60 };
 }
 
 /* 2) a PONTE: um Apps Script na conta Google dela */
@@ -782,7 +782,7 @@ function admTodayMari() {
   const h = new Date().getHours();
   const ola = (h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite') + ', ' + esc((typeof guiaNome === 'function' && guiaNome()) || 'Mari') + '.';
   const linhaRes = (b) => { const x = resPasseio(b); return `<div class="hj-item"><span class="hr">${esc(b.time || '')}</span>
-    <div class="tx"><b>${esc(b.name)} · ${esc(b.pax)} pessoa${+b.pax > 1 ? 's' : ''}</b><small>${esc(x ? tl(x.name) : '')}${x && noIdioma(x.meeting) ? ' · ' + esc(noIdioma(x.meeting)) : ''}${Bookings.due(b) > 0 ? ` · <b style="color:var(--warn)">recebe no dia ${eur(Bookings.due(b))}</b>` : ' · pago'}</small></div>
+    <div class="tx"><b>${esc(b.name)} · ${esc(b.pax)} pessoa${+b.pax > 1 ? 's' : ''}</b><small>${esc(x ? tl(x.name) : '')}${trfLocal(b) ? ' · ' + esc(trfLocal(b)) : ''}${Bookings.due(b) > 0 ? ` · <b style="color:var(--warn)">recebe no dia ${eur(Bookings.due(b))}</b>` : ' · pago'}</small></div>
     ${b.whats ? `<a class="mini" target="_blank" rel="noopener" href="${esc(waLink('Oi ' + b.name.split(' ')[0] + '! Tudo certo para ' + (b.date === hoje ? 'hoje' : 'amanhã') + ' às ' + b.time + '?', b.whats.replace(/\D/g, '')))}">WhatsApp</a>` : ''}</div>`; };
   const resumo = [hj.length ? `${hj.length} passeio${hj.length > 1 ? 's' : ''} hoje` : 'nenhum passeio hoje',
     receberHoje.length ? `receber ${eur(receberHoje.reduce((s, b) => s + Bookings.due(b), 0))} no dia` : '',

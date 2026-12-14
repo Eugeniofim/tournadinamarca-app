@@ -165,7 +165,7 @@ window.Kit = Kit;
 /* ---------- a agenda do cliente (.ics e Google) ---------- */
 function kitGoogle(s, d) {
   if (typeof agGoogleLink !== 'function') return '';
-  return agGoogleLink({ titulo: s.nome + ' · ' + (d.negocio || 'Tour na Dinamarca'), data: s.data, hora: s.hora, duracaoMin: s.durMin, local: s.encontro || s.hotel || '',
+  return agGoogleLink({ titulo: s.nome + ' · ' + (d.negocio || 'Tour na Dinamarca'), data: s.data, hora: s.hora, duracaoMin: s.durMin, local: trfLugar(s.encontro) || s.encontro || s.hotel || '',
     descricao: `Voucher ${s.code}${s.guia ? ' · guia ' + s.guia : ''}${d.whats ? ' · WhatsApp da Mari +' + d.whats : ''}` });
 }
 function kitIcs(d) {
@@ -175,7 +175,7 @@ function kitIcs(d) {
   const ev = d.servicos.map(s => ['BEGIN:VEVENT', 'UID:' + s.code + '@tournadinamarca.com', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
     s.hora ? 'DTSTART;TZID=Europe/Copenhagen:' + z(s.data, s.hora) : 'DTSTART;VALUE=DATE:' + s.data.replace(/-/g, ''),
     s.hora ? 'DTEND;TZID=Europe/Copenhagen:' + z(s.data, soma(s.hora, s.durMin)) : 'DTEND;VALUE=DATE:' + addDays(s.data, 1).replace(/-/g, ''),
-    'SUMMARY:' + e(s.nome + ' · ' + d.negocio), 'LOCATION:' + e(s.encontro || s.hotel || ''), 'DESCRIPTION:' + e('Voucher ' + s.code + (s.guia ? ' · guia ' + s.guia : '')),
+    'SUMMARY:' + e(s.nome + ' · ' + d.negocio), 'LOCATION:' + e(trfLugar(s.encontro) || s.encontro || s.hotel || ''), 'DESCRIPTION:' + e('Voucher ' + s.code + (s.guia ? ' · guia ' + s.guia : '')),
     'BEGIN:VALARM', 'TRIGGER:-PT12H', 'ACTION:DISPLAY', 'DESCRIPTION:' + e(s.nome), 'END:VALARM', 'END:VEVENT'].join('\r\n'));
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tour na Dinamarca//Kit//PT', ...ev, 'END:VCALENDAR'].join('\r\n');
 }
@@ -200,7 +200,7 @@ function kitDocHtml(d) {
           <div><small>Quando</small><b>${esc(kitCap(kitData(s.data)))}</b>${s.hora ? `<span>às ${esc(s.hora)}${s.duracao && !/conforme/i.test(s.duracao) ? ' · ' + esc(s.duracao) : ''}</span>` : ''}</div>
           <div><small>Pessoas</small><b>${esc(s.pessoas)} ${+s.pessoas > 1 ? 'pessoas' : 'pessoa'}</b>${s.guia ? `<span>Guia: ${esc(s.guia)}</span>` : ''}</div>
           <div class="kt-lg"><small>Ponto de encontro</small><b>${esc(s.encontro || 'A Mari confirma pelo WhatsApp')}</b>${s.hotel ? `<span>Hospedagem: ${esc(s.hotel)}</span>` : ''}
-            ${s.encontro || s.hotel ? `<a class="kt-lk" href="${esc(kitMapa(/hospedagem/i.test(s.encontro) && s.hotel ? s.hotel : (s.encontro || s.hotel)))}" target="_blank" rel="noopener">${ic.mapa}Abrir no mapa</a>` : ''}</div>
+            ${s.encontro || s.hotel ? `<a class="kt-lk" href="${esc(kitMapa(trfLugar(s.encontro) || (/hospedagem/i.test(s.encontro) && s.hotel ? s.hotel : (s.encontro || s.hotel))))}" target="_blank" rel="noopener">${ic.mapa}Abrir no mapa</a>` : ''}</div>
         </div>
         ${s.paradas.length ? `<div class="kt-bl"><h3>O programa</h3><ol class="kt-par">${s.paradas.map(p => `<li><b>${esc(p.n)}</b>${p.d ? `<span>${esc(p.d)}</span>` : ''}</li>`).join('')}</ol></div>` : ''}
         ${s.inclui.length || s.naoInclui.length ? `<div class="kt-duas kt-bl">${s.inclui.length ? `<div><h3>Incluso</h3><ul class="kt-ok">${s.inclui.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}${s.naoInclui.length ? `<div><h3>Não incluso</h3><ul class="kt-no">${s.naoInclui.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}</div>` : ''}

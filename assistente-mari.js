@@ -461,7 +461,7 @@ const MARI_LER = {
     const res = (d) => DB.bookings.filter(b => b.status === 'confirmed' && b.date === d).sort((a, b) => String(a.time).localeCompare(String(b.time))).map(b => {
       const x = Tours.get(b.tourId);
       const g = typeof Equipe !== 'undefined' ? Equipe.deQuem(b.id) : null;
-      return { hora: b.time, cliente: b.name, pessoas: b.pax, passeio: nomeTour(x), encontro: x ? noIdioma(x.meeting) : '', whats: b.whats || '', paga_no_dia: Bookings.due(b) > 0 ? eur(Bookings.due(b)) : 'nada', guia: g ? g.nome : 'você mesma (ninguém da equipe escalado)', codigo: b.code };
+      return { hora: b.time, cliente: b.name, pessoas: b.pax, passeio: nomeTour(resPasseio(b)), encontro: trfLocal(b), whats: b.whats || '', paga_no_dia: Bookings.due(b) > 0 ? eur(Bookings.due(b)) : 'nada', guia: g ? g.nome : 'você mesma (ninguém da equipe escalado)', codigo: b.code };
     });
     const G = Tarefas.grupos(hoje);
     const tf = (l) => l.map(o => `${o.x.hora ? o.x.hora + ' ' : ''}${o.x.texto}${o.x.area === 'pessoal' ? ' (pessoal)' : ''}${o.feita ? ' ✓' : ''}`);
