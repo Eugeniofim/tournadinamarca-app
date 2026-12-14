@@ -37,7 +37,7 @@ const eqChaveCliente = (b) => String(b.email || b.whats || b.name || '').toLower
 const eqDataLonga = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
 const eqDataCurta = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '') : '';
 const eqTour = (b) => (typeof Tours !== 'undefined' && Tours.get(b.tourId)) || null;
-const eqTourNome = (b) => { const x = eqTour(b); return x ? (x.name && x.name.pt) || tl(x.name) : (b.tourName || 'Passeio'); };
+const eqTourNome = (b) => { const x = resPasseio(b); return x ? (x.name && x.name.pt) || tl(x.name) : (b.tourName || 'Passeio'); };
 
 function eqNormaliza(c) {
   const o = Object.assign({ id: '', nome: '', whats: '', email: '', tipo: 'guia', idiomas: 'português', obs: '', ativo: true }, c || {});
@@ -306,7 +306,7 @@ function eqNaAgenda() {
   document.querySelectorAll('.deprow').forEach(row => {
     const tinfo = row.querySelector('.tinfo'), b0 = tinfo && tinfo.querySelector('b'); if (!b0 || tinfo.querySelector('.eqAgL')) return;
     const m = b0.textContent.match(/^(\d{1,2}:\d{2}) · (.+)$/); if (!m) return;
-    const bs = DB.bookings.filter(b => b.status === 'confirmed' && b.date === sel && b.time === m[1] && (() => { const x = eqTour(b); return x && tl(x.name) === m[2]; })());
+    const bs = DB.bookings.filter(b => b.status === 'confirmed' && b.date === sel && b.time === m[1] && (() => { const x = eqTour(b); return x && (tl(x.name) === m[2] || tl(resPasseio(b).name) === m[2]); })());
     if (!bs.length) return;
     const ids = [...new Set(bs.map(b => b.guiaId || ''))], atual = ids.length === 1 ? ids[0] : '';
     tinfo.insertAdjacentHTML('beforeend', `<small class="eqAgL">Guia: <select data-eqag="${esc(bs.map(b => b.id).join(','))}" aria-label="Guia deste passeio">${ids.length > 1 ? '<option value="" disabled selected>vários guias</option>' : ''}${eqOpcoes('guia', atual)}</select></small>`);

@@ -1930,7 +1930,7 @@ function admBookings() {
       <button class="cta sm" id="nrSalvar">${t('nrSalvar')}</button>
     </details>
     ${list.length ? `<div class="tlist">${list.map(b => {
-      const x = Tours.get(b.tourId);
+      const x = resPasseio(b);
       const due = Bookings.due(b);
       const st = situacaoPgto(b, today);
       const pill = `<span class="pill conta ${st.classe}"><b>${st.titulo}</b><small>${st.conta}</small></span>`;

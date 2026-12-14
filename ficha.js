@@ -21,7 +21,7 @@
   const chaveDe = (b) => String(b.email || b.whats || b.name || '').toLowerCase();
   const digitos = (w) => String(w || '').replace(/\D/g, '');
   const tourDe = (b) => (Tours.all ? Tours.all() : []).find(x => x.id === b.tourId) || null;
-  const nomeTour = (b) => { const x = tourDe(b); return x ? (typeof tl === 'function' ? tl(x.name) : x.name) : (b.tourName || 'Passeio'); };
+  const nomeTour = (b) => { const x = typeof resPasseio === 'function' ? resPasseio(b) : tourDe(b); return x ? (typeof tl === 'function' ? tl(x.name) : x.name) : (b.tourName || 'Passeio'); };
   const dinheiro = (v) => (typeof eur === 'function' ? eur(v) : String(v));
   const dataF = (d) => d ? (typeof fmtDate === 'function' ? fmtDate(d) : d) : '—';
   const primeiro = (n) => String(n || '').trim().split(/\s+/)[0] || '';
@@ -167,7 +167,7 @@
     const pags = (b.payments || []).map(p => `<small class="mono">${dataF(p.date)} · ${esc(METODO[p.method] || p.method || '')} · ${dinheiro(p.amount)}</small>`).join('<br>');
     return `<tr class="${b.status === 'cancelled' ? 'fc-cancel' : ''}">
       <td class="mono">${dataF(b.date)}${b.time ? '<br><small>' + esc(b.time) + '</small>' : ''}</td>
-      <td><b>${esc(nomeTour(b))}</b><br><small class="mono">${esc(b.code || '')} · ${b.pax || 1} pessoa${(+b.pax || 1) > 1 ? 's' : ''}</small>${pags ? '<br>' + pags : ''}</td>
+      <td><b>${esc(nomeTour(b))}</b><br><small class="mono">${esc(b.code || '')} · ${b.pax || 1} pessoa${(+b.pax || 1) > 1 ? 's' : ''}</small>${typeof trfSeletor === 'function' ? trfSeletor(b) : ''}${pags ? '<br>' + pags : ''}</td>
       <td class="mono right">${dinheiro(b.total || 0)}</td>
       <td class="mono right">${dinheiro(pago)}</td>
       <td class="mono right">${due > 0 ? dinheiro(due) : '—'}</td>

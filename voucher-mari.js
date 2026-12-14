@@ -49,7 +49,7 @@ function voReserva(code) { if (!code) return null; return Bookings.get(code) || 
 /* o conteúdo do voucher — o mesmo objeto vai dentro do link (curto: sem e-mail nem telefone do cliente) */
 function voDadosDe(b) {
   if (!b || b.status !== 'confirmed') return null;
-  const x = Tours.get(b.tourId);
+  const x = resPasseio(b);
   const F = typeof fichaDe === 'function' ? fichaDe(voChave(b)) : null, cad = (F && F.cad) || {};
   const g = typeof Equipe !== 'undefined' ? Equipe.deQuem(b.id) : null;
   const pago = Bookings.paid(b), restante = Bookings.due(b);

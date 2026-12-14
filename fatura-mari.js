@@ -174,7 +174,7 @@ const Fatura = {
   /* da reserva: uma linha (passeio + data), qtd 1, valor = o total da reserva */
   daReserva(code) {
     const b = (DB.bookings || []).find(x => x.id === code) || (typeof Bookings !== 'undefined' && Bookings.byCode(code)); if (!b) return null;   /* id primeiro: o código pode repetir */
-    const tour = typeof Tours !== 'undefined' ? Tours.get(b.tourId) : null;
+    const tour = typeof Tours !== 'undefined' ? resPasseio(b) : null;
     const nomeT = tour ? (typeof tl === 'function' ? tl(tour.name) : (tour.name && tour.name.pt) || '') : (b.tourName || 'Passeio');
     const chave = String(b.email || b.whats || b.name || '').toLowerCase();
     const para = fatParaDe(b.name, chave);
@@ -403,7 +403,7 @@ function admFaturas(arg) {
   const aberto = { BRL: 0, EUR: 0 }; abertas.forEach(f => { aberto[f.moeda === 'EUR' ? 'EUR' : 'BRL'] += Fatura.totais(f).totalMoeda; });
   /* as reservas mais recentes primeiro (a que ela acabou de fechar é a que vai faturar) */
   const reservas = (DB.bookings || []).filter(b => b.status !== 'cancelled').slice().sort((a, b) => String(b.createdAt || b.date).localeCompare(String(a.createdAt || a.date))).slice(0, 120);
-  const tourNome = (b) => { const x = typeof Tours !== 'undefined' ? Tours.get(b.tourId) : null; return x ? (typeof tl === 'function' ? tl(x.name) : '') : (b.tourName || 'Passeio'); };
+  const tourNome = (b) => { const x = typeof Tours !== 'undefined' ? resPasseio(b) : null; return x ? (typeof tl === 'function' ? tl(x.name) : '') : (b.tourName || 'Passeio'); };
   const cardEmissor = `<section class="card fatEmi"><details id="fatEmiD" ${emVazio ? 'open' : ''}><summary>Seus dados para a fatura</summary>
       <p class="why">Vão no quadro "DE" de toda fatura. Só você vê (não aparecem no site).</p>
       <div class="frow"><label class="fld">Seu nome completo<input id="feNome" value="${esc(sug.nome)}" placeholder="como no documento"></label><label class="fld">CPF<input id="feCpf" value="${esc(sug.cpf)}" placeholder="000.000.000-00"></label></div>

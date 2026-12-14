@@ -559,7 +559,7 @@ function iaLeitura(nome, i) {
   if (nome === 'ver_reservas') {
     const de = i.de || hojeIso(), ate = i.ate || '9999-12-31';
     const l = DB.bookings.filter(b => b.date >= de && b.date <= ate).slice(0, 60).map(b => ({
-      codigo: b.code, cliente: b.name, idioma: b.lang || null, passeio: nomeTour(Tours.get(b.tourId)), data: b.date, hora: b.time,
+      codigo: b.code, cliente: b.name, idioma: b.lang || null, passeio: nomeTour(typeof resPasseio === 'function' ? resPasseio(b) : Tours.get(b.tourId)), data: b.date, hora: b.time,
       pessoas: b.pax, situacao: b.status, total: b.total, pago: Bookings.paid(b) }));
     return l.length ? l : 'nenhuma reserva neste período';
   }
@@ -684,7 +684,7 @@ function iaPlano(nome, i) {
       linhas: [[ia('cCliente'), i.nome], [ia('xPasseio'), nomeTour(x)], [ia('cQuando'), `${dataCurta(i.data)} ${hora}`],
         [ia('cPessoas'), String(pax)], [ia('cTotal'), eur(total)], ...(recebido ? [[ia('cRecebido'), eur(recebido)]] : [])],
       fazer: () => { const b = Bookings.criarManual({ tourId: x.id, date: i.data, time: hora, name: i.nome, whats: i.whats || '', email: i.email || '',
-        pax, total, recebido, metodo: i.metodo || 'pix' }); return { ok: true, codigo: b.code }; } };
+        pax, total, recebido, metodo: i.metodo || 'pix', trecho: i.trecho }); return { ok: true, codigo: b.code }; } };
   }
   if (nome === 'alterar_reserva') {
     const b = Bookings.byCode(String(i.codigo || '').toUpperCase()); if (!b) return E_('reserva não encontrada — use ver_reservas');
@@ -706,7 +706,7 @@ function iaPlano(nome, i) {
     const b = Bookings.byCode(String(i.codigo || '').toUpperCase()); if (!b) return E_('reserva não encontrada');
     if (b.status === 'cancelled') return E_('essa reserva já está cancelada');
     return { titulo: ia('cCancelarReserva'), assumiu: [],
-      linhas: [[ia('cCliente'), b.name], [ia('xPasseio'), nomeTour(Tours.get(b.tourId))], [ia('cQuando'), `${dataCurta(b.date)} ${b.time}`],
+      linhas: [[ia('cCliente'), b.name], [ia('xPasseio'), nomeTour(typeof resPasseio === 'function' ? resPasseio(b) : Tours.get(b.tourId))], [ia('cQuando'), `${dataCurta(b.date)} ${b.time}`],
         [ia('cPessoas'), String(b.pax)], ...(Bookings.paid(b) ? [[ia('cRecebido'), eur(Bookings.paid(b))]] : [])],
       fazer: () => { Bookings.cancel(b.id); return { ok: true, aviso: 'quem avisa o cliente é o guia' }; } };
   }
@@ -981,7 +981,7 @@ function iaAgora() {
   const vazias = (typeof saidasVazias === 'function' ? saidasVazias(7) : [])
     .filter(x => x.livres >= Math.ceil(x.capacity / 2)).slice(0, 4);
   const novas = bs.filter(b => (b.createdAt || '').slice(0, 10) >= addDays(hoje, -2));
-  const linha = (b) => `${dataCurta(b.date)} ${b.time} · ${nomeTour(Tours.get(b.tourId))} · ${b.name} (${b.pax})`;
+  const linha = (b) => `${dataCurta(b.date)} ${b.time} · ${nomeTour(typeof resPasseio === 'function' ? resPasseio(b) : Tours.get(b.tourId))} · ${b.name} (${b.pax})`;
   return [
     linhaHoje(),
     hojeSai.length ? `Saídas de hoje: ${hojeSai.map(linha).join(' | ')}` : 'Hoje não há saída.',

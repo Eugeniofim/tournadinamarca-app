@@ -87,10 +87,10 @@ function mariAchaReserva(q, servico) {
   const s = mN(q); if (!s) return { erro: 'diga o nome do cliente ou o código' };
   const exato = DB.bookings.find(b => mN(b.code) === s); if (exato) return { b: exato };
   let l = DB.bookings.filter(b => b.status !== 'cancelled' && (mN(b.name).includes(s) || (mDig(q).length >= 4 && mDig(b.whats).endsWith(mDig(q)))));
-  if (servico) { const sv = mN(servico); const f = l.filter(b => mN(tl((Tours.get(b.tourId) || { name: { pt: '' } }).name)).includes(sv)); if (f.length) l = f; }
+  if (servico) { const sv = mN(servico); const f = l.filter(b => mN(tl((resPasseio(b) || { name: { pt: '' } }).name)).includes(sv)); if (f.length) l = f; }
   if (l.length > 1) { const fut = l.filter(b => b.date >= hojeIso()); if (fut.length === 1) l = fut; }
   if (l.length === 1) return { b: l[0] };
-  if (l.length > 1) return { erro: 'mais de uma reserva — pergunte qual', opcoes: l.slice(0, 8).map(b => `${b.code}: ${b.name} · ${nomeTour(Tours.get(b.tourId))} · ${dataCurta(b.date)} ${b.time || ''}`) };
+  if (l.length > 1) return { erro: 'mais de uma reserva — pergunte qual', opcoes: l.slice(0, 8).map(b => `${b.code}: ${b.name} · ${nomeTour(resPasseio(b))} · ${dataCurta(b.date)} ${b.time || ''}`) };
   return { erro: 'reserva não encontrada', dica: 'use ver_reservas' };
 }
 /* O SINAL, numa regra só (revisão 06/10): com a regra dela (saldoNoDia), reserva fechada por fora
@@ -112,7 +112,7 @@ function mariContas(chave) {
   const linhas = F.vivas.filter(b => b.status === 'confirmed').map(b => {
     const pago = Bookings.paid(b), falta = Bookings.due(b);
     const sinalFalta = mariSinalFalta(b);
-    return { codigo: b.code, servico: nomeTour(Tours.get(b.tourId)), dia: b.date, hora: b.time, pessoas: b.pax,
+    return { codigo: b.code, servico: nomeTour(resPasseio(b)), dia: b.date, hora: b.time, pessoas: b.pax,
       total: eur(b.total || 0), pago: eur(pago), falta: eur(falta),
       sinal_que_falta: sinalFalta > 0 ? eur(sinalFalta) : 'sinal pago',
       no_dia_em_dinheiro: DB.settings.saldoNoDia ? eur(Math.max(0, falta - sinalFalta)) : 'não se aplica',
@@ -309,7 +309,7 @@ const MARI_COL = {
     obrigatorios: ['nome'],
     criar: (c) => Equipe.add(c), mudar: (x, c) => Equipe.update(x.id, c), apagar: (x) => Equipe.remove(x.id),
     ver: (p) => ({ id: p.id, nome: p.nome, tipo: p.tipo, whats: p.whats || 'falta o WhatsApp', idiomas: p.idiomas, ativo: !!p.ativo,
-      proximos: typeof Equipe !== 'undefined' ? Equipe.escalaDe(p.id, 30).map(b => `${dataCurta(b.date)} ${b.time || ''} ${nomeTour(Tours.get(b.tourId))} · ${String(b.name).split(' ')[0]}`) : [] }) },
+      proximos: typeof Equipe !== 'undefined' ? Equipe.escalaDe(p.id, 30).map(b => `${dataCurta(b.date)} ${b.time || ''} ${nomeTour(resPasseio(b))} · ${String(b.name).split(' ')[0]}`) : [] }) },
   agencias: { rotulo: 'agência ou empresa', aba: 'agencias', achar: ['nome', 'contato', 'email'], nomear: (a) => a.nome,
     lista: () => (typeof Agencias !== 'undefined' ? Agencias.all() : []),
     campos: { nome: MX.txt, tipo: MX.um(['agencia', 'empresa']), contato: MX.txtOuNada, whats: MX.txtOuNada, email: MX.txtOuNada, documento: MX.txtOuNada, endereco: MX.txtOuNada, cidade: MX.txtOuNada, pais: MX.txtOuNada, desconto: MX.num, prazoDias: MX.num, obs: MX.txtOuNada },
@@ -410,6 +410,7 @@ for (const f of IA_FERRAMENTAS) if (['alterar_reserva', 'cancelar_reserva'].incl
 /* o dia como ela falou ("dia 15", "sexta") — o app calcula; e o total é o valor que ela disse */
 for (const f of IA_FERRAMENTAS) if (['criar_reserva', 'alterar_reserva'].includes(f.name) && f.input_schema && f.input_schema.properties) {
   f.input_schema.properties.quando = S_('o dia como ela falou: "dia 15", "15/10", "sexta que vem" — o app calcula a data');
+  f.input_schema.properties.trecho = { type: 'string', enum: ['chegada', 'saida', 'outro'], description: 'só em transfer: chegada (tem receptivo), saida (o cliente vê "Transfer de saída") ou outro trecho' };
   if (f.name === 'criar_reserva') f.description = 'Cria a reserva que ela fechou fora do app (WhatsApp, Instagram). total = o valor que ELA disse (passeio sob consulta). "fechou por 600" = total 600: crie NA HORA, sem perguntar se inclui o sinal — o sinal de 50% e o restante no dia saem sozinhos. recebido = só se ela disse que o sinal já caiu.';
 }
 
@@ -481,7 +482,7 @@ const MARI_LER = {
     const st = DB.settings, meios = [st.pixKey && st.pixName && st.pixCity ? 'Pix' : '', st.wiseLink ? 'Wise' : '', st.iban ? 'transferência' : ''].filter(Boolean);
     return { reserva: b.code, cliente: b.name, valor_do_link: eur(v), resto_no_dia: DB.settings.saldoNoDia ? eur(Math.max(0, Bookings.due(b) - v)) : '', link: url,
       meios_no_link: meios.length ? meios.join(', ') : 'NENHUM configurado — avise que falta pôr Pix/Wise em Ajustes → Pagamentos',
-      mensagem_pronta: `Oi ${String(b.name).split(' ')[0]}! Para garantir a sua reserva (${nomeTour(Tours.get(b.tourId))}, ${dataCurta(b.date)}), ${sinal ? 'o sinal é de' : 'falta'} ${eur(v)}. Por este link você paga por Pix ou Wise:\n${url}${sinal && DB.settings.saldoNoDia ? `\n\nO restante (${eur(Math.max(0, Bookings.due(b) - v))}) você paga em euro, em dinheiro, no dia do passeio.` : ''}`,
+      mensagem_pronta: `Oi ${String(b.name).split(' ')[0]}! Para garantir a sua reserva (${nomeTour(resPasseio(b))}, ${dataCurta(b.date)}), ${sinal ? 'o sinal é de' : 'falta'} ${eur(v)}. Por este link você paga por Pix ou Wise:\n${url}${sinal && DB.settings.saldoNoDia ? `\n\nO restante (${eur(Math.max(0, Bookings.due(b) - v))}) você paga em euro, em dinheiro, no dia do passeio.` : ''}`,
       regra: 'mostre a mensagem pronta para ela copiar e enviar; você não envia nada. Repita os valores exatamente.' };
   },
   ver_dados(i) {
@@ -634,7 +635,7 @@ const MARI_PLANO = {
     if (String(i.pessoa || '').trim()) { const q = mariAcha('equipe', i.pessoa); if (q.erro) return q; p = q.item; }
     const atual = Equipe.deQuem(b.id, papel);
     return { titulo: p ? `Escalar ${papel}` : `Tirar o ${papel}`, assumiu: [],
-      linhas: [['Passeio', `${nomeTour(Tours.get(b.tourId))} · ${mariDiaSemana(b.date)}, ${dataCurta(b.date)} ${b.time || ''}`], ['Cliente', b.name], [papel === 'guia' ? 'Guia' : 'Motorista', `${atual ? atual.nome : '—'} → ${p ? p.nome : '—'}`]],
+      linhas: [['Passeio', `${nomeTour(resPasseio(b))} · ${mariDiaSemana(b.date)}, ${dataCurta(b.date)} ${b.time || ''}`], ['Cliente', b.name], [papel === 'guia' ? 'Guia' : 'Motorista', `${atual ? atual.nome : '—'} → ${p ? p.nome : '—'}`]],
       fazer: () => { const x = Equipe.escalar(b.id, p ? p.id : '', papel); if (typeof GCal !== 'undefined') GCal.agendarEnvio(); return x ? { ok: true } : E_('não consegui escalar'); } };
   },
   criar_roteiro(i) {
@@ -873,7 +874,7 @@ const MARI_PLANO = {
     const NOMES = { pix: 'Pix', wise: 'Wise', cash: 'dinheiro', card: 'cartão', transfer: 'transferência' };
     return { titulo: tipo === 'sinal' ? 'Registrar o sinal' : tipo === 'resto' ? 'Registrar o restante' : 'Registrar pagamento',
       assumiu: +i.valor > 0 ? [] : [tipo === 'sinal' ? (mariEhSinal(b) ? `o sinal = ${eur(valor)} (metade de ${eur(b.total)})` : `esta reserva é de pagar tudo: ${eur(valor)}`) : `o restante = ${eur(valor)}`],
-      linhas: [['Cliente', b.name], ['Reserva', `${b.code} · ${nomeTour(Tours.get(b.tourId))} · ${dataCurta(b.date)}`], ['Valor', eur(valor)], ['Como', NOMES[metodo]], ['Ainda falta', eur(Math.max(0, falta - valor))]],
+      linhas: [['Cliente', b.name], ['Reserva', `${b.code} · ${nomeTour(resPasseio(b))} · ${dataCurta(b.date)}`], ['Valor', eur(valor)], ['Como', NOMES[metodo]], ['Ainda falta', eur(Math.max(0, falta - valor))]],
       fazer: () => { b.payments.push({ amount: valor, date: hojeIso(), method: metodo, kind: Bookings.paid(b) ? 'balance' : (valor >= b.total ? 'full' : 'deposit') });
         mariSobeReserva(b); if (typeof GCal !== 'undefined') GCal.agendarEnvio();
         return { ok: true, registrado: eur(valor), tipo, ainda_falta: eur(Bookings.due(b)), no_dia_em_dinheiro: DB.settings.saldoNoDia ? eur(Bookings.due(b)) : '', regra: 'repita EXATAMENTE estes valores' }; } };
@@ -913,7 +914,15 @@ iaPlano = function (nome, i) {
   }
   if (nome === 'guardar_memoria') { const p = _mariPlano(nome, i); if (p && p.linhas) p.linhas = p.linhas.map(([k, v]) => [k || 'Regra', v]); return p; }
   if (nome === 'alterar_reserva') {
-    const p = _mariPlano(nome, i);
+    /* o sentido do transfer (14/12): pode ser a única mudança, e o motor não conhece esse campo */
+    const bt = i.trecho ? Bookings.byCode(String(i.codigo || '').toUpperCase()) : null, trecho = bt && trfEh(bt) && TRF_TRECHOS[i.trecho] && bt.trecho !== i.trecho ? i.trecho : '';
+    if (i.trecho && bt && !trfEh(bt)) return E_('essa reserva não é de transfer');
+    let p = _mariPlano(nome, i);
+    if (trecho) {
+      if (!p || !p.fazer) p = { titulo: 'Mudar o transfer', assumiu: [], linhas: [['Cliente', bt.name], ['Código', bt.code]], fazer: () => ({ ok: true }) };
+      const f0 = p.fazer; p.linhas = p.linhas.concat([['Sentido', TRF_TRECHOS[trecho]]]);
+      p.fazer = () => { bt.trecho = trecho; return f0(); };
+    }
     if (p && typeof p.fazer === 'function') { const f = p.fazer, cod = String(i.codigo || '').toUpperCase();
       p.fazer = () => { const r = f(); const b = Bookings.byCode(cod); if (b) { mariSobeReserva(b); if (typeof GCal !== 'undefined') GCal.agendarEnvio(); } return r; }; }
     return p;
@@ -946,7 +955,7 @@ iaRodaFerramenta = async function (nome, input) {
 /* ---------- 5. o que ela vive agora, e o jeito dela ---------- */
 iaAgora = function () {
   const hoje = hojeLocalIso(), amanha = addDays(hoje, 1);
-  const lin = (d) => DB.bookings.filter(b => b.status === 'confirmed' && b.date === d).map(b => `${b.time} ${nomeTour(Tours.get(b.tourId))} · ${b.name} (${b.pax}p)${Bookings.due(b) > 0 ? ' · paga no dia ' + eur(Bookings.due(b)) : ''} · ${b.code}`);
+  const lin = (d) => DB.bookings.filter(b => b.status === 'confirmed' && b.date === d).map(b => `${b.time} ${nomeTour(resPasseio(b))} · ${b.name} (${b.pax}p)${Bookings.due(b) > 0 ? ' · paga no dia ' + eur(Bookings.due(b)) : ''} · ${b.code}`);
   const G = Tarefas.grupos(hoje), ped = (DB.pedidos || []).filter(p => !p.respondido);
   const late = DB.bookings.filter(b => b.status === 'confirmed' && Bookings.due(b) > 0 && Bookings.dueDate(b) < hoje);
   return [

@@ -139,7 +139,7 @@ function agEventoTarefa(x, dia) {
 function agEventoSaida(x, date, time, bs) {
   const pax = bs.reduce((s, b) => s + (+b.pax || 0), 0);
   const quem = bs.map(b => `${b.name} (${b.pax}p)${Bookings.due(b) > 0 ? ' · recebe no dia ' + eur(Bookings.due(b)) : ''}${b.whats ? ' · ' + b.whats : ''}`).join('\n');
-  return { id: 'saida:' + x.id + ':' + date + ':' + time, titulo: `🧭 ${tl(x.name)} · ${pax} pessoa${pax > 1 ? 's' : ''}`, data: date, hora: time,
+  return { id: 'saida:' + x.id + ':' + date + ':' + time, titulo: `🧭 ${tl(resGrupo(x, bs).name)} · ${pax} pessoa${pax > 1 ? 's' : ''}`, data: date, hora: time,
     horaFim: agSomaHora(time, agDuracaoMin(x)), local: noIdioma(x.meeting) || '', descricao: quem + '\n\nReserva do app Tour na Dinamarca.', lembrete: 60 };
 }
 
@@ -701,7 +701,7 @@ function admAgendaMari() {
     const bs = DB.bookings.filter(b => b.tourId === d.tour.id && b.date === d.date && b.time === d.time && b.status !== 'cancelled');
     const gl = agGoogleLink(agEventoSaida(d.tour, d.date, d.time, bs));
     const tr = d.tour.type === 'transfer';
-    itens.push([d.time || '', `<div class="deprow agIt"><div class="tinfo"><span class="tfK ${tr ? 'transfer' : 'tour'}">${tr ? AG_IC.carro + 'Transfer' : AG_IC.mala + 'Tour'}</span><b>${esc(d.time)} · ${esc(tl(d.tour.name))}</b>
+    itens.push([d.time || '', `<div class="deprow agIt"><div class="tinfo"><span class="tfK ${tr ? 'transfer' : 'tour'}">${tr ? AG_IC.carro + 'Transfer' : AG_IC.mala + 'Tour'}</span><b>${esc(d.time)} · ${esc(tl(resGrupo(d.tour, bs).name))}</b>
         <small>${t('agBooked', { n: d.booked })} · ${t('agFree', { n: d.left })}</small>
         <div class="paxlist">${bs.map(b => `<span class="pill ${Bookings.due(b) > 0 ? 'warn' : 'ok'}">${esc(String(b.name || '').split(' ')[0])} ×${esc(b.pax)}${Bookings.due(b) > 0 ? ' · no dia ' + eur(Bookings.due(b)) : ''}</span>`).join('')}
         ${GCal.ligada() ? '' : `<a class="tfB" target="_blank" rel="noopener" href="${esc(gl)}" title="Pôr no Google Agenda">${AG_IC.cal}Google</a>`}</div></div></div>`]);
@@ -781,7 +781,7 @@ function admTodayMari() {
   const semBrinde = typeof brindesPendentes === 'function' ? brindesPendentes() : [];
   const h = new Date().getHours();
   const ola = (h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite') + ', ' + esc((typeof guiaNome === 'function' && guiaNome()) || 'Mari') + '.';
-  const linhaRes = (b) => { const x = Tours.get(b.tourId); return `<div class="hj-item"><span class="hr">${esc(b.time || '')}</span>
+  const linhaRes = (b) => { const x = resPasseio(b); return `<div class="hj-item"><span class="hr">${esc(b.time || '')}</span>
     <div class="tx"><b>${esc(b.name)} · ${esc(b.pax)} pessoa${+b.pax > 1 ? 's' : ''}</b><small>${esc(x ? tl(x.name) : '')}${x && noIdioma(x.meeting) ? ' · ' + esc(noIdioma(x.meeting)) : ''}${Bookings.due(b) > 0 ? ` · <b style="color:var(--warn)">recebe no dia ${eur(Bookings.due(b))}</b>` : ' · pago'}</small></div>
     ${b.whats ? `<a class="mini" target="_blank" rel="noopener" href="${esc(waLink('Oi ' + b.name.split(' ')[0] + '! Tudo certo para ' + (b.date === hoje ? 'hoje' : 'amanhã') + ' às ' + b.time + '?', b.whats.replace(/\D/g, '')))}">WhatsApp</a>` : ''}</div>`; };
   const resumo = [hj.length ? `${hj.length} passeio${hj.length > 1 ? 's' : ''} hoje` : 'nenhum passeio hoje',

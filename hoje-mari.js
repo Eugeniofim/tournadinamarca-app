@@ -39,7 +39,7 @@ const hjFone = (s) => String(s || '').replace(/\D/g, '');
 const hjDt = (iso) => /^\d{4}-\d{2}-\d{2}/.test(iso || '') ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '';
 const hjNomeDia = (iso) => { const d = new Date(iso + 'T12:00:00'); return `${HJ_DIA[d.getDay()]}, ${d.getDate()} de ${HJ_MES[d.getMonth()]}`; };
 const hjAgora = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-function hjTourNome(b) { const x = Tours.get(b.tourId); return x ? tl(x.name) : (b.tourName || 'passeio'); }
+function hjTourNome(b) { const x = resPasseio(b); return x ? tl(x.name) : (b.tourName || 'passeio'); }
 
 /* a mensagem de véspera (ou de qualquer dia), pronta para o WhatsApp do cliente */
 function hjLembrete(b) {

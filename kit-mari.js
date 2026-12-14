@@ -67,7 +67,7 @@ function kitReservas(chave) {
   return vivas.length ? vivas : todas.slice(-3);
 }
 function kitServico(b) {
-  const x = Tours.get(b.tourId) || {};
+  const x = resPasseio(b) || {};
   const g = typeof Equipe !== 'undefined' ? Equipe.deQuem(b.id) : null;
   const pago = Bookings.paid(b), restante = Bookings.due(b);
   const sinalFalta = typeof mariSinalFalta === 'function' ? mariSinalFalta(b) : 0;

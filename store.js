@@ -1078,7 +1078,7 @@ const Bookings = {
     return b;
   },
 
-  criarManual({ tourId, date, time, name, whats, email, pax, total, recebido, metodo }) {
+  criarManual({ tourId, date, time, name, whats, email, pax, total, recebido, metodo, trecho }) {
     const b = {
       id: uid(), code: bookCode(), tourId, date, time,
       name, email: email || '', whats: whats || '', insta: '',
@@ -1090,6 +1090,7 @@ const Bookings = {
       payments: [], status: 'confirmed',
       createdAt: new Date().toISOString(), origin: 'manual',
     };
+    if (['chegada', 'saida', 'outro'].includes(trecho)) b.trecho = trecho;   /* só transfer: ver transfer-mari.js */
     const val = Math.max(0, Math.min(+recebido || 0, b.total));
     if (val > 0) {
       b.payments.push({ amount: val, date: isoToday(), method: metodo || 'other',
